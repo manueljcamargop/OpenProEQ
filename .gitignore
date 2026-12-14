@@ -1,0 +1,11 @@
+build/
+cmake-build-*/
+_deps/
+*.user
+.DS_Store
+Thumbs.db
+*.vst3/
+*.component/
+*.log
+.vscode/
+.idea/

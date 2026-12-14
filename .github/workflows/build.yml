@@ -1,0 +1,60 @@
+name: Build & Test OpenProEQ
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux JUCE dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype6-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libgl1-mesa-dev libxcomposite-dev libcurl4-openssl-dev
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Run DSP Tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Upload VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-Linux-VST3
+          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Run DSP Tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Upload VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-macOS-VST3
+          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Run DSP Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Upload VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-Windows-VST3
+          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3

@@ -9,7 +9,8 @@ OpenProEQAudioProcessorEditor::OpenProEQAudioProcessorEditor(OpenProEQAudioProce
       topToolbar(p),
       spectrumCanvas(p),
       bandControlsBar(p),
-      pedagogicalPanel(p)
+      pedagogicalPanel(p),
+      creditsOverlay(p)
 {
     setLookAndFeel(&lookAndFeel);
 
@@ -17,6 +18,7 @@ OpenProEQAudioProcessorEditor::OpenProEQAudioProcessorEditor(OpenProEQAudioProce
     addAndMakeVisible(spectrumCanvas);
     addAndMakeVisible(bandControlsBar);
     addAndMakeVisible(pedagogicalPanel);
+    addChildComponent(creditsOverlay);
 
     spectrumCanvas.onBandSelected = [this](int bandIdx)
     {
@@ -46,13 +48,23 @@ OpenProEQAudioProcessorEditor::OpenProEQAudioProcessorEditor(OpenProEQAudioProce
         topToolbar.updateLanguageTexts();
         bandControlsBar.updateLanguageTexts();
         pedagogicalPanel.updateLanguageTexts();
+        creditsOverlay.refreshLanguage();
         resized();
         repaint();
     };
 
+    topToolbar.onCreditsRequested = [this]()
+    {
+        creditsOverlay.refreshLanguage();
+        creditsOverlay.setBounds(getLocalBounds());
+        creditsOverlay.setVisible(true);
+        creditsOverlay.toFront(true);
+        creditsOverlay.grabKeyboardFocus();
+    };
+
     setResizable(true, true);
-    setResizeLimits(920, 560, 1920, 1200);
-    setSize(1240, 720);
+    setResizeLimits(1108, 540, 1920, 1200);
+    setSize(1120, 624);
 }
 
 OpenProEQAudioProcessorEditor::~OpenProEQAudioProcessorEditor()
@@ -62,21 +74,22 @@ OpenProEQAudioProcessorEditor::~OpenProEQAudioProcessorEditor()
 
 void OpenProEQAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(ui::Palette::bgDark);
+    ui::HardwareArt::drawRackChassis(g, getLocalBounds());
 }
 
 void OpenProEQAudioProcessorEditor::resized()
 {
     auto area = getLocalBounds();
-    topToolbar.setBounds(area.removeFromTop(44));
+    topToolbar.setBounds(area.removeFromTop(52));
     bandControlsBar.setBounds(area.removeFromBottom(82));
 
     const bool pedagogyOn = audioProcessor.getAPVTS().getRawParameterValue("pedagogy_enabled")->load() > 0.5f;
     pedagogicalPanel.setVisible(pedagogyOn);
     if (pedagogyOn)
-        pedagogicalPanel.setBounds(area.removeFromRight(300));
+        pedagogicalPanel.setBounds(area.removeFromRight(276));
 
-    spectrumCanvas.setBounds(area);
+    spectrumCanvas.setBounds(area.reduced(8, 4));
+    creditsOverlay.setBounds(getLocalBounds());
 }
 
 } // namespace openproeq

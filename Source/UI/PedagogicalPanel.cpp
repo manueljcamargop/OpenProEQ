@@ -8,11 +8,11 @@ namespace openproeq::ui
 PedagogicalPanel::PedagogicalPanel(OpenProEQAudioProcessor& proc)
     : processor(proc)
 {
-    headerLabel.setFont(juce::FontOptions(14.0f, juce::Font::bold));
-    headerLabel.setColour(juce::Label::textColourId, Palette::accentAmber);
+    headerLabel.setFont(Fonts::montserratBold(14.0f));
+    headerLabel.setColour(juce::Label::textColourId, Palette::textPrimary);
     addAndMakeVisible(headerLabel);
 
-    guideLabel.setFont(juce::FontOptions(11.5f, juce::Font::bold));
+    guideLabel.setFont(Fonts::interSemiBold(10.0f, 0.06f));
     guideLabel.setColour(juce::Label::textColourId, Palette::textSecondary);
     addAndMakeVisible(guideLabel);
 
@@ -49,8 +49,8 @@ void PedagogicalPanel::setFocusFrequency(double freqHz)
 void PedagogicalPanel::updateLanguageTexts()
 {
     const bool es = (processor.getLanguage() == pedagogy::Language::ES);
-    headerLabel.setText(es ? "Modo Pedagógico" : "Pedagogical Coach", juce::dontSendNotification);
-    guideLabel.setText(es ? "Guía por Instrumento:" : "Instrument Guide:", juce::dontSendNotification);
+    headerLabel.setText(juce::String::fromUTF8(es ? "Modo Pedagógico" : "Pedagogical Coach"), juce::dontSendNotification);
+    guideLabel.setText(juce::String::fromUTF8(es ? "Guía por Instrumento:" : "Instrument Guide:"), juce::dontSendNotification);
     applyGuideBtn.setButtonText(es ? "Aplicar Ejemplo" : "Apply Example");
 
     const int currentId = guideBox.getSelectedId();
@@ -114,8 +114,8 @@ void PedagogicalPanel::resized()
 
 void PedagogicalPanel::paint(juce::Graphics& g)
 {
-    g.fillAll(Palette::bgPanel);
-    g.setColour(Palette::border);
+    // Transparent over brushed Pultec-blue rack chassis; 1 px divider on left
+    g.setColour(Palette::borderDivider);
     g.drawVerticalLine(0, 0.0f, static_cast<float>(getHeight()));
 
     const auto lang = processor.getLanguage();
@@ -127,20 +127,22 @@ void PedagogicalPanel::paint(juce::Graphics& g)
 
     auto drawCard = [&](const juce::String& title, const juce::String& body, juce::Colour accent)
     {
-        g.setFont(juce::FontOptions(11.5f));
         juce::AttributedString as;
-        as.append(title + "\n", juce::FontOptions(12.0f, juce::Font::bold), accent);
-        as.append(body, juce::FontOptions(11.3f), Palette::textPrimary);
+        as.append(title + "\n", Fonts::montserratBold(11.6f), accent);
+        as.append(body, Fonts::interRegular(11.0f), Palette::textPrimary);
         as.setLineSpacing(2.0f);
 
         juce::TextLayout layout;
         layout.createLayout(as, static_cast<float>(w - 16));
         const int cardH = static_cast<int>(std::ceil(layout.getHeight())) + 16;
 
-        g.setColour(Palette::bgWidget);
-        g.fillRoundedRectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(cardH), 6.0f);
-        g.setColour(accent.withAlpha(0.45f));
-        g.drawRoundedRectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(cardH), 6.0f, 1.0f);
+        // Recessed hardware card (#16202A -> #11161D)
+        juce::ColourGradient cardGrad(Palette::panelInset, static_cast<float>(x), static_cast<float>(y),
+                                      Palette::readoutBg, static_cast<float>(x), static_cast<float>(y + cardH), false);
+        g.setGradientFill(cardGrad);
+        g.fillRoundedRectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(cardH), 4.0f);
+        g.setColour(Palette::borderDivider);
+        g.drawRoundedRectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(cardH), 4.0f, 1.0f);
 
         layout.draw(g, juce::Rectangle<float>(static_cast<float>(x + 8), static_cast<float>(y + 8),
                                               static_cast<float>(w - 16), static_cast<float>(cardH - 16)));
@@ -161,7 +163,7 @@ void PedagogicalPanel::paint(juce::Graphics& g)
             : (juce::String(activeFreq, 1) + " Hz");
 
         const juce::String zTitle = juce::String(es ? zone->nameES : zone->nameEN)
-            + " (" + freqStr + " · " + noteStr + ")";
+            + " (" + freqStr + juce::String::fromUTF8(" · ") + noteStr + ")";
         const juce::String zBody = juce::String(es ? zone->descriptionES : zone->descriptionEN)
             + "\nTip: " + juce::String(es ? zone->tipES : zone->tipEN);
         drawCard(zTitle, zBody, zone->colour.brighter(0.3f));
@@ -174,7 +176,7 @@ void PedagogicalPanel::paint(juce::Graphics& g)
         if (bp.enabled)
         {
             const juce::String bTitle = (es ? "Banda " : "Band ") + juce::String(selBand + 1)
-                + (es ? " — Análisis" : " — Analysis");
+                + juce::String::fromUTF8(es ? " — Análisis" : " — Analysis");
             juce::String bBody = juce::String(pedagogy::PedagogicalDatabase::getFilterTypeExplanation(bp.type, lang)) + "\n";
             if (bp.type == dsp::FilterType::LowCut || bp.type == dsp::FilterType::HighCut)
                 bBody += juce::String(pedagogy::PedagogicalDatabase::getSlopeExplanation(bp.slope, lang)) + "\n";

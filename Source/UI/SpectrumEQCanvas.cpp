@@ -69,7 +69,11 @@ void SpectrumEQCanvas::resized()
 
 void SpectrumEQCanvas::paint(juce::Graphics& g)
 {
-    g.fillAll(Palette::bgDark);
+    // Recessed instrument display bezel (#16202A -> #11161D)
+    g.fillAll(Palette::panelInset);
+    auto screenBounds = getLocalBounds().reduced(3);
+    g.setColour(Palette::readoutBg);
+    g.fillRect(screenBounds);
 
     const bool pedagogyOn = processor.getAPVTS().getRawParameterValue("pedagogy_enabled")->load() > 0.5f;
     if (pedagogyOn)
@@ -87,8 +91,8 @@ void SpectrumEQCanvas::paint(juce::Graphics& g)
     if (analyzerMode == 2 || analyzerMode == 3)
     {
         drawSpectrum(g, processor.getPostAnalyzer(),
-                     Palette::accentCyan.withAlpha(0.85f),
-                     Palette::accentCyan.withAlpha(0.18f), true);
+                     Palette::vuBgLight.withAlpha(0.82f),
+                     Palette::vuBgShadow.withAlpha(0.16f), true);
     }
 
     if (pedagogyOn)
@@ -98,8 +102,16 @@ void SpectrumEQCanvas::paint(juce::Graphics& g)
     drawBandNodes(g);
     drawHoverReadout(g);
 
-    // Subtle frame border
-    g.setColour(Palette::border);
+    // Subtle top-half display glass sheen
+    auto glassArea = screenBounds.withHeight(screenBounds.getHeight() / 2).toFloat();
+    juce::ColourGradient glassSheen(juce::Colours::white.withAlpha(0.055f), glassArea.getCentreX(), glassArea.getY(),
+                                    juce::Colours::white.withAlpha(0.0f), glassArea.getCentreX(), glassArea.getBottom(), false);
+    g.setGradientFill(glassSheen);
+    g.fillRect(glassArea);
+
+    // Recessed frame borders
+    g.setColour(Palette::borderDivider);
+    g.drawRect(screenBounds, 1);
     g.drawRect(getLocalBounds(), 1);
 }
 
@@ -317,7 +329,7 @@ void SpectrumEQCanvas::drawEQCurves(juce::Graphics& g)
     }
 
     const bool globalBypass = processor.getAPVTS().getRawParameterValue("global_bypass")->load() > 0.5f;
-    g.setColour(globalBypass ? Palette::textSecondary : Palette::accentAmber);
+    g.setColour(globalBypass ? Palette::textSecondary : Palette::accentOrange);
     g.strokePath(totalPath, juce::PathStrokeType(2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
@@ -379,7 +391,7 @@ void SpectrumEQCanvas::drawHoverReadout(juce::Graphics& g)
         ? (juce::String(hoveredFreqHz / 1000.0, 2) + " kHz")
         : (juce::String(hoveredFreqHz, 1) + " Hz");
 
-    const juce::String text = freqStr + "  ·  " + juce::String(note) + "  ·  "
+    const juce::String text = freqStr + juce::String::fromUTF8("  ·  ") + juce::String(note) + juce::String::fromUTF8("  ·  ")
         + (hoverDb >= 0 ? "+" : "") + juce::String(hoverDb, 1) + " dB";
 
     const int boxW = 215;
@@ -387,12 +399,12 @@ void SpectrumEQCanvas::drawHoverReadout(juce::Graphics& g)
     const int bx = getWidth() - boxW - 10;
     const int by = 28;
 
-    g.setColour(Palette::bgPanel.withAlpha(0.88f));
+    g.setColour(Palette::bgPanel.withAlpha(0.92f));
     g.fillRoundedRectangle(static_cast<float>(bx), static_cast<float>(by), static_cast<float>(boxW), static_cast<float>(boxH), 4.0f);
     g.setColour(Palette::border);
     g.drawRoundedRectangle(static_cast<float>(bx), static_cast<float>(by), static_cast<float>(boxW), static_cast<float>(boxH), 4.0f, 1.0f);
     g.setColour(Palette::textPrimary);
-    g.setFont(juce::FontOptions(11.5f));
+    g.setFont(Fonts::interSemiBold(11.0f));
     g.drawText(text, bx + 6, by, boxW - 12, boxH, juce::Justification::centred);
 }
 
@@ -587,7 +599,7 @@ void SpectrumEQCanvas::showBandContextMenu(int bandIndex, juce::Point<int> scree
     const juce::StringArray stereos { "Stereo", "Left", "Right", "Mid", "Side" };
     for (int i = 0; i < stereos.size(); ++i)
         stereoMenu.addItem(300 + i, stereos[i], true, static_cast<int>(bp.stereo) == i);
-    menu.addSubMenu(es ? "Posición Estéreo" : "Stereo Placement", stereoMenu);
+    menu.addSubMenu(juce::String::fromUTF8(es ? "Posición Estéreo" : "Stereo Placement"), stereoMenu);
 
     menu.addSeparator();
     menu.addItem(401, es ? "Solo Banda" : "Solo Band", true, bp.solo);

@@ -7,7 +7,7 @@ namespace openproeq::ui
 BandControlsBar::BandControlsBar(OpenProEQAudioProcessor& proc)
     : processor(proc)
 {
-    bandTitleLabel.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+    bandTitleLabel.setFont(Fonts::montserratBold(13.5f));
     addAndMakeVisible(bandTitleLabel);
 
     addAndMakeVisible(addBandBtn);
@@ -55,14 +55,17 @@ BandControlsBar::BandControlsBar(OpenProEQAudioProcessor& proc)
 
     for (auto* lbl : { &freqLabel, &gainLabel, &qLabel })
     {
-        lbl->setFont(juce::FontOptions(11.0f));
-        lbl->setColour(juce::Label::textColourId, Palette::textSecondary);
+        lbl->setFont(Fonts::interSemiBold(9.5f, 0.08f));
+        lbl->setColour(juce::Label::textColourId, Palette::textPrimary);
         lbl->setJustificationType(juce::Justification::centred);
         addAndMakeVisible(lbl);
     }
 
     soloBtn.setClickingTogglesState(true);
+    soloBtn.setColour(juce::TextButton::textColourOnId, Palette::vuBgLight);
     bypassBtn.setClickingTogglesState(true);
+    bypassBtn.setColour(juce::TextButton::textColourOnId, Palette::ledPowerOn);
+    deleteBtn.setColour(juce::TextButton::textColourOffId, Palette::vuDanger);
     addAndMakeVisible(soloBtn);
     addAndMakeVisible(bypassBtn);
     addAndMakeVisible(deleteBtn);
@@ -78,14 +81,51 @@ BandControlsBar::BandControlsBar(OpenProEQAudioProcessor& proc)
     };
 
     setSelectedBand(-1);
+    startTimerHz(30);
+}
+
+BandControlsBar::~BandControlsBar()
+{
+    stopTimer();
+}
+
+void BandControlsBar::timerCallback()
+{
+    auto updateChannel = [](float rms, float& smoothedDb, float& peakDb, int& holdFrames)
+    {
+        const float targetDb = (rms > 1e-6f) ? juce::Decibels::gainToDecibels(rms, -36.0f) + 6.0f : -36.0f;
+        const float coeff = (targetDb > smoothedDb) ? 0.45f : 0.18f;
+        smoothedDb += coeff * (targetDb - smoothedDb);
+
+        if (smoothedDb >= peakDb)
+        {
+            peakDb = smoothedDb;
+            holdFrames = 24; // ~0.8 s peak hold at 30 Hz
+        }
+        else if (holdFrames > 0)
+        {
+            --holdFrames;
+        }
+        else
+        {
+            peakDb = juce::jmax(-36.0f, peakDb - 0.65f);
+        }
+    };
+
+    updateChannel(processor.getOutputRmsLeft(), smoothedVuLeftDb, peakHoldLeftDb, peakHoldTimerLeft);
+    updateChannel(processor.getOutputRmsRight(), smoothedVuRightDb, peakHoldRightDb, peakHoldTimerRight);
+
+    if (!vuMeterBounds.isEmpty())
+        repaint(vuMeterBounds.toNearestInt().expanded(2));
 }
 
 void BandControlsBar::updateLanguageTexts()
 {
     const bool es = (processor.getLanguage() == pedagogy::Language::ES);
-    addBandBtn.setButtonText(es ? "+ Añadir Banda" : "+ Add Band");
-    freqLabel.setText(es ? "Frecuencia" : "Freq", juce::dontSendNotification);
-    gainLabel.setText(es ? "Ganancia" : "Gain", juce::dontSendNotification);
+    addBandBtn.setButtonText(juce::String::fromUTF8(es ? "+ Añadir Banda" : "+ Add Band"));
+    freqLabel.setText(es ? "FRECUENCIA" : "FREQ", juce::dontSendNotification);
+    gainLabel.setText(es ? "GANANCIA" : "GAIN", juce::dontSendNotification);
+    qLabel.setText("Q", juce::dontSendNotification);
     deleteBtn.setButtonText(es ? "Eliminar" : "Delete");
     setSelectedBand(currentBand);
 }
@@ -152,53 +192,68 @@ void BandControlsBar::rebuildAttachments()
 
 void BandControlsBar::paint(juce::Graphics& g)
 {
-    g.fillAll(Palette::bgPanel);
-    g.setColour(Palette::border);
-    g.drawHorizontalLine(0, 0.0f, static_cast<float>(getWidth()));
+    // Transparent over brushed Pultec-blue rack chassis; 1 px divider at top
+    g.setColour(Palette::borderDivider);
+    g.drawHorizontalLine(0, 2.0f, static_cast<float>(getWidth() - 2));
+
+    if (!vuMeterBounds.isEmpty())
+        HardwareArt::drawLedVuMeter(g, vuMeterBounds,
+                                    smoothedVuLeftDb, smoothedVuRightDb,
+                                    peakHoldLeftDb, peakHoldRightDb, "VU");
 }
 
 void BandControlsBar::resized()
 {
-    auto area = getLocalBounds().reduced(10, 6);
+    // Leave 22px left/right clearance for bottom corner rack screws
+    auto area = getLocalBounds().reduced(22, 6);
 
     if (currentBand < 0)
     {
         addBandBtn.setBounds(area.removeFromRight(120).reduced(0, 12));
+        area.removeFromRight(10);
+        vuMeterBounds = area.removeFromRight(146).reduced(0, 6).toFloat();
+        area.removeFromRight(10);
         bandTitleLabel.setBounds(area);
         return;
     }
 
-    auto leftCol = area.removeFromLeft(130);
+    auto leftCol = area.removeFromLeft(124);
     bandTitleLabel.setBounds(leftCol.removeFromTop(24));
     addBandBtn.setBounds(leftCol.reduced(0, 4));
-    area.removeFromLeft(10);
+    area.removeFromLeft(8);
 
-    auto combosCol = area.removeFromLeft(130);
+    auto combosCol = area.removeFromLeft(126);
     typeBox.setBounds(combosCol.removeFromTop(24));
     combosCol.removeFromTop(4);
     slopeBox.setBounds(combosCol.removeFromTop(24));
-    area.removeFromLeft(8);
+    area.removeFromLeft(6);
 
-    auto stereoCol = area.removeFromLeft(95);
+    auto stereoCol = area.removeFromLeft(90);
     stereoBox.setBounds(stereoCol.removeFromTop(24));
-    area.removeFromLeft(12);
+    area.removeFromLeft(10);
 
     auto placeKnob = [&](juce::Slider& s, juce::Label& l)
     {
-        auto col = area.removeFromLeft(84);
+        auto col = area.removeFromLeft(82);
         l.setBounds(col.removeFromTop(14));
         s.setBounds(col);
-        area.removeFromLeft(8);
+        area.removeFromLeft(6);
     };
 
     placeKnob(freqSlider, freqLabel);
     placeKnob(gainSlider, gainLabel);
     placeKnob(qSlider, qLabel);
 
-    auto rightCol = area.removeFromRight(180);
-    soloBtn.setBounds(rightCol.removeFromLeft(56).reduced(2, 14));
-    bypassBtn.setBounds(rightCol.removeFromLeft(60).reduced(2, 14));
+    auto rightCol = area.removeFromRight(174);
+    soloBtn.setBounds(rightCol.removeFromLeft(54).reduced(2, 14));
+    bypassBtn.setBounds(rightCol.removeFromLeft(58).reduced(2, 14));
     deleteBtn.setBounds(rightCol.reduced(2, 14));
+
+    // Place stereo LED VU meter in remaining center-right bay if wide enough
+    if (area.getWidth() >= 110)
+        vuMeterBounds = area.withSizeKeepingCentre(juce::jmin(148, area.getWidth() - 8), 58).toFloat();
+    else
+        vuMeterBounds = {};
 }
 
 } // namespace openproeq::ui

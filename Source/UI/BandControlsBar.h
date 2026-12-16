@@ -7,14 +7,16 @@
 namespace openproeq::ui
 {
 
-class BandControlsBar : public juce::Component
+class BandControlsBar : public juce::Component,
+                        private juce::Timer
 {
 public:
     explicit BandControlsBar(OpenProEQAudioProcessor& processor);
-    ~BandControlsBar() override = default;
+    ~BandControlsBar() override;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+    void timerCallback() override;
 
     void setSelectedBand(int bandIndex);
     void updateLanguageTexts();
@@ -54,6 +56,14 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> qAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> soloAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment;
+
+    juce::Rectangle<float> vuMeterBounds;
+    float smoothedVuLeftDb = -36.0f;
+    float smoothedVuRightDb = -36.0f;
+    float peakHoldLeftDb = -36.0f;
+    float peakHoldRightDb = -36.0f;
+    int peakHoldTimerLeft = 0;
+    int peakHoldTimerRight = 0;
 };
 
 } // namespace openproeq::ui

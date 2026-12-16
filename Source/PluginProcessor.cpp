@@ -176,6 +176,12 @@ void OpenProEQAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     if (analyzerMode == 2 || analyzerMode == 3)
         postAnalyzer.pushAudioBlock(buffer);
+
+    const float rmsL = (totalNumOutputChannels > 0) ? buffer.getRMSLevel(0, 0, buffer.getNumSamples()) : 0.0f;
+    const float rmsR = (totalNumOutputChannels > 1) ? buffer.getRMSLevel(1, 0, buffer.getNumSamples()) : rmsL;
+    outputRmsLeft.store(rmsL, std::memory_order_relaxed);
+    outputRmsRight.store(rmsR, std::memory_order_relaxed);
+    outputRmsLevel.store(std::max(rmsL, rmsR), std::memory_order_relaxed);
 }
 
 int OpenProEQAudioProcessor::findFirstFreeBand() const noexcept

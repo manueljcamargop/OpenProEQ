@@ -49,6 +49,9 @@ public:
 
     dsp::SpectrumAnalyzer& getPreAnalyzer() noexcept { return preAnalyzer; }
     dsp::SpectrumAnalyzer& getPostAnalyzer() noexcept { return postAnalyzer; }
+    float getOutputRmsLevel() const noexcept { return outputRmsLevel.load(std::memory_order_relaxed); }
+    float getOutputRmsLeft() const noexcept { return outputRmsLeft.load(std::memory_order_relaxed); }
+    float getOutputRmsRight() const noexcept { return outputRmsRight.load(std::memory_order_relaxed); }
 
     // Band helpers
     static juce::String bandParamId(int bandIndex, const juce::String& suffix);
@@ -83,6 +86,9 @@ private:
     bool usingStateB = false;
 
     int selectedBandIndex = -1;
+    std::atomic<float> outputRmsLevel { 0.0f };
+    std::atomic<float> outputRmsLeft  { 0.0f };
+    std::atomic<float> outputRmsRight { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OpenProEQAudioProcessor)
 };

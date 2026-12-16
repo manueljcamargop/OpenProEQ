@@ -7,6 +7,7 @@
 #include "UI/SpectrumEQCanvas.h"
 #include "UI/BandControlsBar.h"
 #include "UI/PedagogicalPanel.h"
+#include "UI/CreditsOverlay.h"
 
 namespace openproeq
 {
@@ -28,6 +29,7 @@ private:
     ui::SpectrumEQCanvas spectrumCanvas;
     ui::BandControlsBar bandControlsBar;
     ui::PedagogicalPanel pedagogicalPanel;
+    ui::CreditsOverlay creditsOverlay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OpenProEQAudioProcessorEditor)
 };

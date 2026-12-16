@@ -52,20 +52,29 @@ target_compile_definitions(OpenProEQ_Core PUBLIC
 )
 
 # VST3 & Standalone Plugin
+juce_add_binary_data(DonKeyEQ_Assets
+    SOURCES
+        assets/don-key-audio-logo.png
+        assets/don-key-audio-mark.png
+        assets/fonts/Montserrat-Bold.ttf
+        assets/fonts/Inter-Regular.ttf
+        assets/fonts/Inter-SemiBold.ttf
+)
+
 juce_add_plugin(OpenProEQ
-    COMPANY_NAME "OpenProEQ"
-    BUNDLE_ID "org.openproeq.OpenProEQ"
+    COMPANY_NAME "Don - Key Audio"
+    BUNDLE_ID "com.donkeyaudio.DonKeyEQ"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE Opeq
-    PLUGIN_CODE Opeq
+    PLUGIN_MANUFACTURER_CODE DnKy
+    PLUGIN_CODE Dkeq
     FORMATS VST3 Standalone
     VST3_CATEGORIES "Fx" "EQ"
-    PRODUCT_NAME "OpenProEQ"
+    PRODUCT_NAME "Don - Key EQ"
 )
 
 target_sources(OpenProEQ PRIVATE
@@ -76,15 +85,17 @@ target_sources(OpenProEQ PRIVATE
     Source/UI/BandControlsBar.cpp
     Source/UI/TopToolbar.cpp
     Source/UI/PedagogicalPanel.cpp
+    Source/UI/CreditsOverlay.cpp
 )
 
 target_link_libraries(OpenProEQ PRIVATE
     OpenProEQ_Core
+    DonKeyEQ_Assets
     juce::juce_audio_utils
     juce::juce_gui_basics
     juce::juce_gui_extra
     juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags
+    $<$<NOT:$<PLATFORM_ID:Darwin>>:juce::juce_recommended_lto_flags>
     juce::juce_recommended_warning_flags
 )
 

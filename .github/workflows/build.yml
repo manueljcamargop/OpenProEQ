@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-linux:
@@ -25,7 +26,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenProEQ-Linux-VST3
-          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+          path: build/OpenProEQ_artefacts/Release/VST3/
+          if-no-files-found: error
 
   build-macos:
     runs-on: macos-latest
@@ -41,7 +43,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenProEQ-macOS-VST3
-          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+          path: build/OpenProEQ_artefacts/Release/VST3/
+          if-no-files-found: error
 
   build-windows:
     runs-on: windows-latest
@@ -57,4 +60,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenProEQ-Windows-VST3
-          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+          path: build/OpenProEQ_artefacts/Release/VST3/
+          if-no-files-found: error

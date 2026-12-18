@@ -46,6 +46,16 @@ jobs:
           path: build/OpenProEQ_artefacts/Release/VST3/
           if-no-files-found: error
 
+      - name: Build macOS .pkg Installer
+        run: bash installer/mac/make-mac-pkg.sh build
+
+      - name: Upload macOS .pkg Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-macOS-Universal-PKG
+          path: dist/*.pkg
+          if-no-files-found: error
+
   build-windows:
     runs-on: windows-latest
     steps:

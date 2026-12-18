@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-linux:
@@ -25,7 +26,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenProEQ-Linux-VST3
-          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+          path: build/OpenProEQ_artefacts/Release/VST3/
+          if-no-files-found: error
 
   build-macos:
     runs-on: macos-latest
@@ -41,7 +43,18 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenProEQ-macOS-VST3
-          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+          path: build/OpenProEQ_artefacts/Release/VST3/
+          if-no-files-found: error
+
+      - name: Build macOS .pkg Installer
+        run: bash installer/mac/make-mac-pkg.sh build
+
+      - name: Upload macOS .pkg Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-macOS-Universal-PKG
+          path: dist/*.pkg
+          if-no-files-found: error
 
   build-windows:
     runs-on: windows-latest
@@ -57,4 +70,30 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenProEQ-Windows-VST3
-          path: build/OpenProEQ_artefacts/Release/VST3/OpenProEQ.vst3
+          path: build/OpenProEQ_artefacts/Release/VST3/
+          if-no-files-found: error
+
+      - name: Upload Standalone EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-Windows-Standalone-EXE
+          path: build/OpenProEQ_artefacts/Release/Standalone/
+          if-no-files-found: error
+
+      - name: Instalador .exe (Inno Setup)
+        shell: bash
+        run: |
+          VERSION=$(sed -nE 's/^project\(OpenProEQ VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+          "$ISCC" //Q "//DAppVersion=$VERSION" \
+            "//DSourceDir=$GITHUB_WORKSPACE\\build\\OpenProEQ_artefacts\\Release\\VST3" \
+            "//DOutputDir=$GITHUB_WORKSPACE\\dist" \
+            installer/OpenProEQ.iss
+
+      - name: Upload Installer EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenProEQ-Windows-x64-Instalador
+          path: dist/*.exe
+          if-no-files-found: error
